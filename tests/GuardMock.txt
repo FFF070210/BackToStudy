@@ -1,0 +1,107 @@
+        internal static int Reads,Hooks,Unhooks,Minimizes,Activates,Calls;
+        internal static int Fx=202;
+        internal static bool Deny,Iconic,FlipFocus,FlipName;
+        internal static string Title="课件",Image="Chrome",Cls="Chrome_WidgetWin_1";
+        static List<WinEventProc> listeners=new List<WinEventProc>();
+        static IntPtr SetWinEventHook(uint min,uint max,IntPtr dll,WinEventProc p,uint pid,uint tid,uint flags){
+           if(min!=max ||(min!=3&&min!=0x800c)||flags!=2) throw new Exception("Invalid hook parameters");
+           listeners.Add(p);return (IntPtr)(++Hooks);}
+        static bool UnhookWinEvent(IntPtr hook){ Unhooks++;return true; }
+        internal static void Event(uint evt,int h,int obj,int child){
+           listeners[evt==3?0:1](IntPtr.Zero,evt,(IntPtr)h,obj,child,0,0);
+        }
+        static IntPtr GetForegroundWindow(){return (IntPtr)Fx;}
+        static uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid){pid=(uint)hwnd.ToInt32();return pid;}
+        static IntPtr GetWindow(IntPtr hwnd,uint cmd){return IntPtr.Zero;}
+        static IntPtr GetDesktopWindow(){return (IntPtr)44;}
+        static IntPtr GetShellWindow(){return (IntPtr)55;}
+        static bool IsIconic(IntPtr hwnd){return hwnd==(IntPtr)202 && Iconic;}
+        static bool IsWindowVisible(IntPtr hwnd){ return true; }
+        static bool ShowWindow(IntPtr hwnd,int mode){
+           if(mode!=11 || hwnd!=(IntPtr)202)throw new Exception("unexpected action");
+           Minimizes++;if(!Deny){Iconic=true;Fx=100;}return !Deny;}
+        static bool ShowWindowAsync(IntPtr hwnd,int mode){return !Deny;}
+        static bool SetForegroundWindow(IntPtr hwnd){if(hwnd!=(IntPtr)100)throw new Exception("unexpected target"); Activates++;if(!Deny)Fx=100;return !Deny;}
+        static int GetClassName(IntPtr hwnd,StringBuilder name,int len){name.Append(Cls);return Cls.Length;}
+        static int GetWindowText(IntPtr hwnd,StringBuilder text,int len){
+           Reads++;text.Append(Title);if(FlipFocus)Fx=404;if(FlipName)Title="复习资料";return text.Length;}
+        static uint GetCurrentProcessId(){return 101;}
+        static IntPtr OpenProcess(uint access,bool inherit,uint pid){return (IntPtr)pid;}
+        static bool CloseHandle(IntPtr process){return true;}
+        static bool QueryFullProcessImageName(IntPtr process,uint flags,StringBuilder name,ref int len){
+             if(process==(IntPtr)66)return false;
+             name.Append((process==(IntPtr)100?"Antigravity":Image)+".exe");return true;}
+    }
+    internal static class Signals {
+        internal static bool Locked;
+        internal static bool DesktopLocked(){return Locked;}
+    }
+    internal static class GuardHarness{
+        static string[] keys={"抖音","视频","Douyin","BiliBili"," "};
+        static string[] apps={" douyin.exe  ", "cs2",""};
+        static int passed;
+        static void Assert(bool condition,string s){
+            if(!condition)throw new Exception(s);
+            Console.WriteLine("Pass: "+s);passed++;}
+        static void Drain(){Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));}
+        static void Reset(){
+            LessonGuard.Iconic=LessonGuard.Deny=LessonGuard.FlipFocus=LessonGuard.FlipName=false;
+            LessonGuard.Image="Chrome";LessonGuard.Title="复习资料";LessonGuard.Fx=202;
+            LessonGuard.Cls="Chrome_WidgetWin_1";Signals.Locked=false;
+        }
+        [STAThread] static int Main(){
+            var guard=new LessonGuard(delegate{LessonGuard.Calls++;LessonGuard.Event(3,LessonGuard.Fx,0,0);});
+            Assert(LessonGuard.Hooks==2,"event registration");
+            LessonGuard.Event(0x800c,202,-4,0);LessonGuard.Event(0x800c,203,0,0);Drain();
+            Assert(LessonGuard.Calls==0,"ignore child accessibility and background events");
+            LessonGuard.Event(0x800c,202,0,0);LessonGuard.Event(3,202,0,0);
+            Assert(LessonGuard.Calls==0,"callback deferred");
+            Drain();Assert(LessonGuard.Calls==1,"coalesce and prevent callback recursion");
+            LessonGuard.Event(3,202,0,0);Drain();Assert(LessonGuard.Calls==2,"new foreground event");
+            LessonGuard.Title="抖音";LessonGuard.Fx=100;
+            Assert(guard.Check(keys,apps,true)=="agent","trusted agent even if title matches");
+            LessonGuard.Fx=101;Assert(guard.Check(keys,apps,true)=="self","own process safe");
+            foreach(int i in new[]{44,55,66,0}){LessonGuard.Fx=i;Assert(guard.Check(keys,apps,true)=="other","protected special handle "+i);}
+            LessonGuard.Fx=202;
+            foreach(string i in new[]{"explorer","LogonUI","LockApp","consent","Taskmgr","SearchHost","systemsettings"}){
+                LessonGuard.Image=i;Assert(guard.Check(keys,apps,true)=="other","Windows system surface "+i);}
+            LessonGuard.Image="chrome"; LessonGuard.Cls="#32770";Assert(guard.Check(keys,apps,true)=="other","system file dialog");
+            LessonGuard.Cls="Chrome_WidgetWin_1";Signals.Locked=true;
+            Assert(guard.Check(keys,apps,true)=="other"&&!guard.BackToAgent(),"locked");
+            Signals.Locked=false; Assert(guard.Check(keys,apps,false)=="other","rest mode");
+            Assert(LessonGuard.Reads==0 && LessonGuard.Minimizes==0,"no title collection on protected or rest checks");
+            foreach(string p in new[]{"chrome","msedge","firefox"}){
+                foreach(string key in new[]{"抖音","DOUYIN","Bilibili","视频"}){
+                    Reset();LessonGuard.Image=p;LessonGuard.Title=key+" Antigravity 课件";
+                    Assert(guard.Check(keys,apps,true)=="blocked" && LessonGuard.Iconic && LessonGuard.Fx==100,"browser mixed title "+p+"/"+key);
+                    Assert(guard.Check(keys,apps,true)=="agent","returned to cached agent");
+                }
+            }
+            Reset();int before=LessonGuard.Reads;LessonGuard.Image="Douyin";
+            Assert(guard.Check(keys,apps,true)=="blocked" && LessonGuard.Reads==before,"process-only match without reading title");
+            Reset();LessonGuard.Image="douyin";Assert(guard.Check(keys,apps,true)=="blocked" && LessonGuard.Iconic,"immediate reopen of matched app");
+            guard.Check(keys,apps,true);
+            Reset();LessonGuard.Image="notdouyin";Assert(guard.Check(keys,apps,true)=="other","no partial process match");
+            LessonGuard.Title="Antigravity — Study";Assert(guard.Check(keys,apps,true)=="other","website title not mistaken for agent");
+            int count=LessonGuard.Minimizes;LessonGuard.Title="抖音";LessonGuard.FlipName=true;
+            Assert(guard.Check(keys,apps,true)=="other"&&LessonGuard.Minimizes==count,"tab title changes in flight");
+            Reset();LessonGuard.Title="抖音";LessonGuard.FlipFocus=true;
+            Assert(guard.Check(keys,apps,true)=="other"&&LessonGuard.Minimizes==count,"foreground changes in flight");
+            Reset();guard.Soft=true;LessonGuard.Title="教学视频";
+            Assert(guard.Check(keys,apps,true)=="warn"&&!LessonGuard.Iconic,"gentle mode no minimization");
+            Assert(guard.AllowLast()&&guard.Check(keys,apps,true)=="other","matching teaching exception");
+            LessonGuard.Title="抖音";Assert(guard.Check(keys,apps,true)=="warn","new tab excluded from exception");
+            guard.Revoke();guard.Allowed=new string[]{"Code"};Reset();
+            Assert(guard.Check(keys,apps,true)=="warn","optional allowlist");
+            guard.Allowed=new string[0];guard.Soft=false;
+            Reset();LessonGuard.Deny=true;LessonGuard.Title="抖音";
+            Assert(guard.Check(keys,apps,true)=="failed","OS refuses action");
+            Assert(guard.Check(keys,apps,true)=="failed","repeated failure stays failed");
+            LessonGuard.Event(3,202,0,0);guard.Dispose();guard.Dispose();Drain();
+            Assert(LessonGuard.Calls==2&&LessonGuard.Unhooks==2 && !guard.BackToAgent()&&guard.Check(keys,apps,true)=="other","cancel pending events and cleanup once");
+            Console.WriteLine("All "+passed+" checks passed with synthetic window and process APIs.");return 0;
+        }
+    }
+}
+
+

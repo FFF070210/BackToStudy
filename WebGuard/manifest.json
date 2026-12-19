@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "回到这题 · 网页预拦截",
+  "description": "按本机复习小窗的开关，在加载前阻止抖音或哔哩哔哩的新页面。点扩展图标即可重连。",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5FXscS8H9fdxvfnri3wN8pcMMa7L1ozFa7khcKvwQeGawbnfwXYELS2qpwCdNXtokQeiVW/s72AqWLkLi02vZ2ZSuQey0umVfb+E+LKhhmaqaKmlWkALLOQTSqrwGlAja9fXjgcvz+qaMpVk1a8ri0LRRnyJ75fUwCG2ZXkJGk//9ozBXRWegdFFHJLqa6pNYEH+Xf/+wT9NpW2OIUKdHZdrTluQL3ZwNWhVQ8ql9IGvVIEY4+UOy2vswb2+BlgMyZ9W8aicUjK57JypQcoSt6VNymvDFCz91XslrtrgC0+vU52o2QuSKS3UUB2LJMGsw3Zn8+PuwXXi4VaVMRbXnQIDAQAB",
+  "permissions": ["declarativeNetRequest", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:37261"
+  },
+  "action": { "default_title": "回到这题 · 点此重连" },
+  "background": { "service_worker": "worker.js" }
+}

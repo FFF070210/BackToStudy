@@ -1,2 +1,15 @@
-# BackToStudy
-Help study for using ai
+# 回到这题
+
+一款配合 Antigravity 使用的 Windows 复习助手。发出问题后，置顶小窗会给你一张易错卡，等回复时也能顺手复习。会话空闲时，它会提醒你回去看题。
+
+它还能从 Markdown 记忆里找出下次复习的起点，在学习期间拦截分心窗口，并记录每回合的作答和等待时间。
+
+## 开始使用
+
+1. [下载 Windows 10/11 x64 便携版 3.0.3](https://github.com/FFF070210/BackToStudy/raw/refs/heads/main/downloads/BackToStudy-3.0.3-win-x64.zip)，完整解压后运行 `回到这题3.0.exe`。
+2. 在「设置 → 连接与记忆」选择复习目录，回到「今天」开始复习。
+3. 在对应的 Antigravity 项目里正常提问。没自动弹出小窗时，按 `Ctrl + Alt + 空格` 切换等待状态。
+
+学习记录保存在本机。会话联动只读取项目、标题和运行状态等信息，不读取聊天正文。
+
+[使用说明](用户资料/使用说明.md) · [编译与验证](编译与验证.md)

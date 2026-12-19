@@ -1,0 +1,33 @@
+# Builds, test runs and runtime data
+/dist/
+/bin/
+/obj/
+/qa-run/
+/checks-*/
+QAData/
+WebView/
+*.exe
+*.pdb
+*.log
+*.tmp
+*.bak
+*.user
+*.suo
+.vs/
+
+# Local study data and credentials
+.env
+.env.*
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite*
+study-v3.json*
+lessons.json*
+/study hub/
+*项目记忆.md
+*统筹复习总计划.md
+学习状态.json
+.gemini/
+.agents/
